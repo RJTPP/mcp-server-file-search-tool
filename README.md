@@ -19,11 +19,21 @@ Ask things like:
 
 ## Setup
 
+### Let your agent install it
+
+Paste this into Claude Code, Codex, Cursor or any other agent:
+
+```text
+Install https://github.com/RJTPP/mcp-server-file-search-tool as a local MCP server named "file-search" for all my projects, sharing ~/Documents.
+```
+
+### Install it yourself
+
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/). It downloads everything else, including Python.
 
 In the examples below, replace `~/Documents` and `~/Projects` with the folders you want to share. You can list as many as you like.
 
-### Claude Desktop
+#### Claude Desktop
 
 Open **Settings → Developer → Edit Config** and add this to `claude_desktop_config.json`. Then quit and reopen Claude Desktop.
 
@@ -46,13 +56,19 @@ Open **Settings → Developer → Edit Config** and add this to `claude_desktop_
 
 If the app can't find `uvx`, replace `"uvx"` with its full path. `which uvx` (macOS, Linux) or `where uvx` (Windows) shows it.
 
-### Claude Code
+#### Claude Code
 
 ```bash
-claude mcp add file-search -- uvx --from git+https://github.com/RJTPP/mcp-server-file-search-tool mcp-server-file-search-tool ~/Documents ~/Projects
+claude mcp add --scope user file-search -- uvx --from git+https://github.com/RJTPP/mcp-server-file-search-tool mcp-server-file-search-tool ~/Documents ~/Projects
 ```
 
-### Other apps
+#### Codex
+
+```bash
+codex mcp add file-search -- uvx --from git+https://github.com/RJTPP/mcp-server-file-search-tool mcp-server-file-search-tool ~/Documents ~/Projects
+```
+
+#### Other apps
 
 Any app that can start a local (stdio) MCP server can use the same command and arguments.
 
