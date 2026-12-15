@@ -1,137 +1,115 @@
 # MCP Server - File Search Tool 🗂️
 
-An MCP (Model Context Protocol) server that provides powerful file system search and inspection capabilities via the MCP protocol. Use this tool to list directories, search file names, read file contents (including PDF and DOCX), and perform regex‑based content searches with context.
+An [MCP](https://modelcontextprotocol.io) server that lets an AI app **list, find, search and read files** in the folders you choose. It searches inside **PDF, Word, PowerPoint and Excel** files as well as text, and it can't change anything.
 
-## Features
+Ask things like:
 
-- **List file paths**: Breadth‑first or depth‑first listing, with paging and nested‑level control.  
-- **Search file names**: Regex‑based file name search.  
-- **Read files**: Read text, PDF, and DOCX files with optional character limits.  
-- **Search file contents**: Regex‑based content search with configurable context lines.  
-- **Allowed paths**: Restrict server to only browse and search within configured directories.  
-- **Exclude paths**: Prevent sensitive directories from being accessed.  
-- **Hide hidden files**: Optionally ignore files and directories beginning with a dot.  
-- **Path masking**: Replace configured path segments with tokens for privacy.  
+- "Which of my contracts mention a notice period, and on what page?"
+- "Find the report I edited most recently and summarise it."
+- "Where in this project is the port number set?"
 
-### Prerequisites
+## Tools
 
-- [Python](https://www.python.org) 3.10 or higher
-- [uv](https://github.com/astral-sh/uv) - Fast Python package manager
+| Tool | What it does |
+| --- | --- |
+| `files_list` | Shows a folder as a tree. |
+| `files_find` | Finds files by name, such as `*.pdf` or `docs/**/*.md`. Can sort by most recently changed. |
+| `files_search` | Searches inside files, like `grep`. Results show line numbers and the page, slide or sheet. |
+| `files_read` | Reads a file with line numbers, in parts if it is long, or only certain pages. |
 
-### Installation
+## Setup
 
-1. Clone the repository:
-```bash
-git clone https://github.com/RJTPP/mcp-server-file-search-tool
-cd mcp-server-file-search-tool
-```
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/). It downloads everything else, including Python.
 
-2. Create virtual environment and install dependencies:
-```bash
-uv sync
-```
+In the examples below, replace `~/Documents` and `~/Projects` with the folders you want to share. You can list as many as you like.
 
-### Running the Server
+### Claude Desktop
 
-Start the server (default port 6277):
-```bash
-uv run server.py
-```
-
-## Claude Desktop Integration
-
-To add this server to Claude Desktop:
-
-```bash
-mcp install server.py --name "File Search Tool"
-```
-
-Or manually add it to `claude_desktop_config.json`:
+Open **Settings → Developer → Edit Config** and add this to `claude_desktop_config.json`. Then quit and reopen Claude Desktop.
 
 ```json
 {
   "mcpServers": {
-    "File Search Tool": {
-      "command": "uv",
+    "file-search": {
+      "command": "uvx",
       "args": [
-        "--directory",
-        "/path/to/mcp-sever-file-search-tool/",
-        "run",
-        "--with",
-        "mcp[cli]",
-        "mcp",
-        "run",
-        "server.py"
+        "--from",
+        "git+https://github.com/RJTPP/mcp-server-file-search-tool",
+        "mcp-server-file-search-tool",
+        "~/Documents",
+        "~/Projects"
       ]
     }
   }
 }
 ```
 
-## Configuration
+If the app can't find `uvx`, replace `"uvx"` with its full path. `which uvx` (macOS, Linux) or `where uvx` (Windows) shows it.
 
-1. Copy the example configuration:
+### Claude Code
 
 ```bash
-   cp config_example.json config.json
-   ```
-
-2. Edit config.json to customize:
-
-```json
-{
-  "DEFAULT_TIME_LIMIT": 10,
-  "HIDE_HIDDEN_FILES": true,
-  "HOST": "127.0.0.1",
-  "PORT": 6277,
-  "ALLOWED_PATHS": [
-    "/path/to/allowed/directory"
-  ],
-  "EXCLUDE_PATHS": [
-    "/path/to/excluded/directory"
-  ],
-  "PATH_MASKER": {
-    "ENABLED": true,
-    "MODE": "segment",
-    "MASK_TOKEN": "MASK",
-    "LOOK_FOR": [
-      "path_to_mask"
-    ]
-  }
-}
+claude mcp add file-search -- uvx --from git+https://github.com/RJTPP/mcp-server-file-search-tool mcp-server-file-search-tool ~/Documents ~/Projects
 ```
 
-### Required Fields
+### Other apps
 
-- `ALLOWED_PATHS` is **required**. The server will not start unless at least one allowed path is configured.
+Any app that can start a local (stdio) MCP server can use the same command and arguments.
 
-### Configuration Field Descriptions
+## Options
 
-| Field                     | Type            | Description                                                                 |
-|--------------------------|-----------------|-----------------------------------------------------------------------------|
-| `DEFAULT_TIME_LIMIT`     | `int`           | Max execution time for searches (in seconds).                              |
-| `HIDE_HIDDEN_FILES`      | `bool`          | If `true`, ignores files and directories that start with `.`               |
-| `HOST`                   | `string`        | IP address the server will bind to (e.g., `"127.0.0.1"`).                  |
-| `PORT`                   | `int`           | Port number to listen on (e.g., `6277`).                                   |
-| `ALLOWED_PATHS`          | `list[string]`  | **Required.** Directories the server is allowed to access and search.      |
-| `EXCLUDE_PATHS`          | `list[string]`  | Directories to explicitly block, even if inside allowed paths.             |
-| `PATH_MASKER`            | `object`        | Optional masking settings for privacy.                                     |
-| `PATH_MASKER.ENABLED`    | `bool`          | Enables or disables path masking.                                          |
-| `PATH_MASKER.MODE`       | `"segment"` or `"prefix"` | Masking mode: `"segment"` replaces matching segments; `"prefix"` masks full path prefixes. |
-| `PATH_MASKER.MASK_TOKEN` | `string`        | The token to replace matched path segments (e.g., `"MASK"`).               |
-| `PATH_MASKER.LOOK_FOR`   | `list[string]`  | List of path segments to be masked when found in full paths.               |
+Add these after the folders:
 
+| Option | Meaning |
+| --- | --- |
+| `name=/path` | Shares a folder under another name, such as `work=~/Documents/2026`. |
+| `--show-hidden` | Allows files and folders whose names start with `.`. Secrets stay blocked. |
+| `--hide NAME` | Blocks files or folders with this name completely, such as `--hide "*.sqlite"`. A name, not a path. Repeatable. |
+| `--skip NAME` | Leaves a name out of listings and searches. The file can still be read directly. Repeatable. |
+| `--max-output CHARS` | The most characters of results in one answer. Notes are added on top. Default: 30000. |
+| `--time-limit SECONDS` | The most seconds one request may take. Default: 15. |
 
-## Security
+## What it can read
 
-> [!WARNING]
-> This server does **not** implement authentication or encryption.  
-> It is designed **for local, personal use only**.
-> Do **not** expose the server to untrusted networks or use it in production without adding proper security measures.
+| Files | Notes |
+| --- | --- |
+| Text and code | UTF-8, UTF-16 with a byte order mark, and Windows-1252. Lines over 1,000 characters are split. |
+| PDF | By page. A phrase is found even when it continues on the next line. Scanned pages have no text, and the server says so. |
+| Word (`.docx`) | Text, tables, footnotes and tracked additions. Not headers, footers or comments. |
+| PowerPoint (`.pptx`) | Text, tables and speaker notes. Not charts or SmartArt. |
+| Excel (`.xlsx`, `.xlsm`) | Cell values by sheet and row. Formulas show their last saved result, or the formula itself when no result was saved. |
 
+Files with a password and the older `.doc`, `.ppt` and `.xls` formats can't be read. The limits are 50 MB for documents and 20 MB for text files.
+
+## Safety
+
+- **Only your folders.** Each path is resolved to its real location, which must be inside a shared folder. `..` and links that lead outside are refused. A whole disk, or a folder such as `/Users` that holds everyone's files, can't be shared.
+- **Read-only.** There is no tool that writes, moves or deletes.
+- **Common secrets are always blocked,** such as `.env` files, private keys, `credentials.json`, password databases, and folders such as `.ssh` and `.aws`. This goes by [a list of names](src/mcp_server_file_search_tool/paths.py), so it can't catch everything: a password inside `notes.txt` is not noticed. Use `--hide` to add names.
+- **Hidden files are blocked** unless you use `--show-hidden`.
+- **App data is blocked** if you share your whole home folder: `~/Library` on macOS and `AppData` on Windows. It is still better to share specific folders.
+- **Bad files can't take over your computer.** File work runs in a separate process that is stopped when it uses more than 1 GB of memory or runs past the time limit. The file that caused it is then skipped.
+- **Local only.** It talks only to the app that started it. It opens no port and sends nothing over the network itself.
+
+What the AI reads goes to the AI service your app uses, so share only folders you are comfortable with. A file can also contain text written to mislead an AI. The server marks file content as data, not instructions, but that is not a guarantee.
+
+Don't share a folder that people you don't trust can write to.
+
+## Upgrading from 0.1
+
+Version 1.0 is a full rewrite and is not compatible with 0.1. `config.json` is no longer used: give the folders and options in the start command instead. The seven old tools are replaced by the four above. Path masking is gone, because paths now start with the shared folder's name and never show where it is on your disk.
+
+## Development
+
+```bash
+uv sync
+uv run python -m unittest
+```
+
+To try a local copy in an app, use `uv` as the command with the arguments `--directory /path/to/this/folder run mcp-server-file-search-tool ~/Documents`.
+
+Tested on macOS with Python 3.11, 3.12 and 3.14. Windows and Linux have not been tested.
 
 ## License
 
-This project is released under the [MIT License](LICENSE).
-
-You are free to use, modify, and distribute this software under the terms of the MIT License. See the LICENSE file for detailed terms and conditions.
+[MIT](LICENSE)

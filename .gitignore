@@ -1,4 +1,8 @@
-__pycache__
-config.json
+__pycache__/
+*.py[cod]
+.venv/
+dist/
 .python-version
 .DS_Store
+/.vscode/
+/config.json
